@@ -30,6 +30,8 @@ def test_server_endpoints_and_feedback(tmp_path: Path) -> None:
     r_home = client.get("/")
     assert r_home.status_code == 200
     assert "四禧丸子" in r_home.text
+    assert 'name="referrer" content="no-referrer"' in r_home.text
+    assert 'rel="noopener noreferrer"' in r_home.text
 
     r_ov = client.get("/api/overview")
     assert r_ov.status_code == 200

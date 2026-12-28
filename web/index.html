@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>四禧丸子 · 切片选题室 (ClipStudio)</title>
   <style>
     :root {
@@ -381,7 +382,7 @@
                 ${seg.key_moment_sec != null ? `<span class="badge badge-warn">高能点 ${fmtSec(seg.key_moment_sec)}</span>` : ""}
               </div>
               <div class="seg-actions">
-                ${seg.bilibili_url ? `<a class="btn-link" href="${esc(seg.bilibili_url)}" target="_blank" rel="noopener">空降 B 站</a>` : ""}
+                ${seg.bilibili_url ? `<a class="btn-link" href="${esc(seg.bilibili_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">空降 B 站</a>` : ""}
                 <button class="btn-subtle" onclick="toggleContext('${ctxId}','${esc(seg.bvid)}',${seg.page},${seg.start_sec},${seg.end_sec})">前后 30s 字幕</button>
               </div>
             </div>
@@ -405,7 +406,7 @@
                     <span class="time-tag">P${lk.page} ${fmtSec(lk.start_sec)}</span>
                   </div>
                   <div class="seg-actions">
-                    ${lk.bilibili_url ? `<a class="btn-link" href="${esc(lk.bilibili_url)}" target="_blank" rel="noopener">空降原片</a>` : ""}
+                    ${lk.bilibili_url ? `<a class="btn-link" href="${esc(lk.bilibili_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">空降原片</a>` : ""}
                     <button class="btn-subtle" onclick="toggleContext('${ctxId}','${esc(lk.bvid)}',${lk.page},${lk.start_sec},${lk.end_sec})">看上下文</button>
                   </div>
                 </div>
@@ -512,7 +513,7 @@
               <span class="time-tag" style="margin-left:6px;">${esc(ev.part_label)} ${fmtSec(ev.start_sec)}–${fmtSec(ev.end_sec)}</span>
               <span class="badge ${ev.potential_score >= 4 ? "badge-warn" : "badge-none"}">潜力 ${ev.potential_score}/5</span>
             </div>
-            ${ev.bilibili_url ? `<a class="btn-link" href="${esc(ev.bilibili_url)}" target="_blank" rel="noopener">空降 B 站</a>` : ""}
+            ${ev.bilibili_url ? `<a class="btn-link" href="${esc(ev.bilibili_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">空降 B 站</a>` : ""}
           </div>
           <p style="margin:6px 0 4px;font-size:13.5px;">${esc(ev.summary)}</p>
           <div style="font-size:12px;color:var(--muted);">
@@ -541,7 +542,7 @@
               <b>${esc(h.live_date)}</b> · ${esc(h.session_title || h.bvid)}
               <span class="time-tag">P${h.page} ${fmtSec(h.start_sec)}</span>
             </div>
-            ${h.bilibili_url ? `<a class="btn-link" href="${esc(h.bilibili_url)}" target="_blank" rel="noopener">空降 B 站</a>` : ""}
+            ${h.bilibili_url ? `<a class="btn-link" href="${esc(h.bilibili_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">空降 B 站</a>` : ""}
           </div>
           <div class="link-quote" style="margin-top:8px;"><b>命中句：</b>${esc(h.matched_content)}</div>
           <div style="font-size:12px;color:var(--muted);margin-top:6px;">
