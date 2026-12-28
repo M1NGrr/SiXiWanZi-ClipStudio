@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四禧丸子 · 切片选题室 (ClipStudio)</title>
+  <style>
+    :root {
+      --bg: #f8f5ef;
+      --paper: #fffdf9;
+      --paper-2: #f3eee4;
+      --ink: #22201d;
+      --muted: #6f6a61;
+      --line: #e4ddd0;
+      --accent: #c85a7c;
+      --accent-soft: #faeef2;
+      --mumu: #d45d82;
+      --tiandou: #d4892a;
+      --youyi: #487ec9;
+      --lian: #7c62bf;
+      --ok: #2f855a;
+      --warn: #b7791f;
+      --danger: #c53030;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(42, 34, 24, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 22px;
+      background: rgba(255, 253, 249, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 6px; background: var(--paper-2); padding: 4px; border-radius: 10px; }
+    .tab-btn {
+      border: none; background: transparent; padding: 6px 14px; border-radius: 7px;
+      font-size: 13px; cursor: pointer; color: var(--muted); font-weight: 500;
+    }
+    .tab-btn.active { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .stats-strip { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .stat-pill { background: var(--paper-2); padding: 4px 10px; border-radius: 999px; }
+    .stat-pill b { color: var(--ink); }
+
+    .layout {
+      display: grid; grid-template-columns: 300px 1fr; gap: 20px;
+      max-width: 1460px; margin: 0 auto; padding: 18px 22px 60px;
+    }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow); height: fit-content; position: sticky; top: 70px;
+    }
+    .side-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 12px 0 8px; }
+    .side-title:first-child { margin-top: 0; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      border: 1px solid var(--line); background: var(--paper); padding: 4px 10px;
+      border-radius: 999px; font-size: 12px; cursor: pointer; color: var(--ink);
+    }
+    .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .session-list { display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow-y: auto; margin-top: 8px; }
+    .session-item {
+      border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; cursor: pointer;
+      background: var(--paper); transition: border-color 0.15s, background 0.15s;
+    }
+    .session-item:hover { border-color: #c8bcaa; background: #fffbf4; }
+    .session-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .session-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+    .session-title-txt { font-size: 13px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .badge-mumu { background: #fce8ef; color: var(--mumu); }
+    .badge-tiandou { background: #fdf1df; color: var(--tiandou); }
+    .badge-youyi { background: #e8f1fc; color: var(--youyi); }
+    .badge-lian { background: #f0ebfa; color: var(--lian); }
+    .badge-done { background: #e6f4ec; color: var(--ok); }
+    .badge-none { background: var(--paper-2); color: var(--muted); }
+    .badge-warn { background: #fef3c7; color: var(--warn); }
+    .btn-mini {
+      border: 1px solid var(--line); background: var(--paper); padding: 2px 8px;
+      border-radius: 6px; font-size: 11px; cursor: pointer;
+    }
+    .btn-mini:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .main { min-width: 0; }
+    .banner {
+      background: #fff8e6; border: 1px solid #f0d998; color: #7a5808;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 14px;
+    }
+    .empty-box {
+      background: var(--paper); border: 1px dashed var(--line); border-radius: var(--radius);
+      padding: 40px 24px; text-align: center; color: var(--muted);
+    }
+
+    .pick-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .pick-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .pick-title { margin: 0; font-size: 18px; line-height: 1.35; }
+    .pick-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .stars { color: #d68b1f; font-size: 14px; letter-spacing: 1px; }
+
+    .why-box {
+      margin: 12px 0; padding: 11px 14px; background: #fbf8f1;
+      border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 14px;
+    }
+
+    .section-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 14px 0 8px; letter-spacing: 0.4px; }
+
+    .seg-card {
+      border: 1px solid var(--line); border-radius: 9px; padding: 11px 13px; margin-bottom: 8px;
+      background: #fffcf7;
+    }
+    .seg-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .seg-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .role-tag { background: var(--ink); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 6px; }
+    .time-tag { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; background: var(--paper-2); padding: 2px 8px; border-radius: 6px; }
+    .seg-actions { display: flex; gap: 6px; }
+    .btn-link {
+      text-decoration: none; font-size: 12px; padding: 4px 10px; border-radius: 7px;
+      border: 1px solid var(--accent); color: var(--accent); background: #fff; font-weight: 600;
+    }
+    .btn-link:hover { background: var(--accent); color: #fff; }
+    .btn-subtle {
+      font-size: 12px; padding: 4px 10px; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer;
+    }
+    .btn-subtle:hover { background: var(--paper-2); }
+    .quotes { margin: 8px 0 4px; padding-left: 16px; font-size: 13px; color: #3a3630; }
+    .quotes li { margin: 2px 0; }
+    .edit-tip { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .ctx-drawer {
+      margin-top: 8px; padding: 10px 12px; background: #f6f2e9; border-radius: 8px;
+      max-height: 260px; overflow-y: auto; font-size: 12.5px; display: none;
+    }
+    .ctx-drawer.open { display: block; }
+    .ctx-line { padding: 2px 6px; border-radius: 4px; display: flex; gap: 8px; }
+    .ctx-line.hl { background: #fde9ef; font-weight: 500; }
+    .ctx-ts { font-family: ui-monospace, Consolas, monospace; color: var(--muted); flex-shrink: 0; }
+
+    .guide-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+      background: var(--paper-2); padding: 12px; border-radius: 9px; font-size: 13px;
+    }
+    .guide-item b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+    .guide-item ul { margin: 0; padding-left: 16px; }
+
+    .link-card {
+      border: 1px solid #dfd7c7; border-radius: 9px; padding: 10px 13px; margin-bottom: 8px;
+      background: #faf7f0;
+    }
+    .link-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+    .rel-badge { background: #2d4a73; color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .link-quote { margin: 6px 0; font-size: 13px; color: #3b3732; border-left: 2px solid #c7bca8; padding-left: 8px; }
+    .link-reason { font-size: 13px; color: var(--ink); }
+
+    .feedback-bar {
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .fb-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fb-btn {
+      border: 1px solid var(--line); background: var(--paper); padding: 5px 10px;
+      border-radius: 7px; font-size: 12px; cursor: pointer;
+    }
+    .fb-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .fb-btn[data-st="want_clip"].active { background: var(--accent); border-color: var(--accent); }
+    .fb-btn[data-st="used"].active { background: var(--ok); border-color: var(--ok); }
+    .fb-note-wrap { display: flex; gap: 6px; flex: 1; min-width: 200px; }
+    .fb-note {
+      flex: 1; border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; font-size: 12px; background: #fff;
+    }
+
+    .event-row {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .search-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    .search-bar input {
+      flex: 1; padding: 10px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: 14px; background: #fff;
+    }
+    .search-bar button {
+      padding: 10px 18px; border: none; border-radius: 9px; background: var(--ink); color: #fff; cursor: pointer; font-weight: 600;
+    }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff;
+      padding: 9px 14px; border-radius: 9px; font-size: 13px; display: none; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>四禧丸子 · 切片选题室</h1>
+      <span>ClipStudio v1 · 沐霂先行 / 全团 5 年考古</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="picks">选题卡片</button>
+      <button class="tab-btn" data-tab="events">全场事件轴</button>
+      <button class="tab-btn" data-tab="search">全团 5 年考古检索</button>
+    </div>
+    <div class="stats-strip" id="statsStrip">加载中...</div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-title">成员筛选</div>
+      <div class="pill-group" id="memberFilter">
+        <button class="pill active" data-member="沐霂">沐霂</button>
+        <button class="pill" data-member="all">全团</button>
+        <button class="pill" data-member="又一">又一</button>
+        <button class="pill" data-member="恬豆">恬豆</button>
+        <button class="pill" data-member="梨安">梨安</button>
+      </div>
+
+      <div class="side-title">反馈状态</div>
+      <div class="pill-group" id="statusFilter">
+        <button class="pill active" data-status="all">全部</button>
+        <button class="pill" data-status="new">待看</button>
+        <button class="pill" data-status="want_clip">想剪</button>
+        <button class="pill" data-status="saved">暂存</button>
+        <button class="pill" data-status="collection">合集</button>
+        <button class="pill" data-status="used">已剪完</button>
+        <button class="pill" data-status="pass">一般</button>
+      </div>
+
+      <div class="side-title">直播场次（点选过滤或分析）</div>
+      <button class="pill active" id="allSessionsBtn" style="width:100%; text-align:center;">显示全部已分析场次</button>
+      <div class="session-list" id="sessionList"></div>
+    </aside>
+
+    <main class="main">
+      <div id="jobBanner" class="banner" style="display:none;"></div>
+      <section id="tab-picks"></section>
+      <section id="tab-events" style="display:none;"></section>
+      <section id="tab-search" style="display:none;">
+        <div class="search-bar">
+          <input id="searchInput" type="text" placeholder="输入关键词在全团 4 人 5 年 668 万条字幕里考古（如：瓜子壳、脆皮捏捏、冬至、蚕豆）..." />
+          <button id="searchBtn">全团检索</button>
+        </div>
+        <div id="searchResults"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      tab: "picks",
+      member: "沐霂",
+      status: "all",
+      sessionId: null,
+      hasApiKey: false,
+      sessions: [],
+    };
+
+    const STATUS_LABELS = [
+      ["want_clip", "想剪"],
+      ["saved", "暂存"],
+      ["collection", "合集备选"],
+      ["pass", "一般"],
+      ["bad", "理解有误"],
+      ["used", "已剪完"],
+    ];
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function fmtSec(sec) {
+      const n = Math.max(0, Math.round(Number(sec) || 0));
+      const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+      return h > 0 ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    }
+    function memberClass(name) {
+      if (name === "沐霂") return "badge-mumu";
+      if (name === "恬豆") return "badge-tiandou";
+      if (name === "又一") return "badge-youyi";
+      if (name === "梨安") return "badge-lian";
+      return "badge-none";
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.style.display = "none", 2400);
+    }
+
+    async function loadOverview() {
+      const res = await fetch("/api/overview");
+      const data = await res.json();
+      state.hasApiKey = data.has_api_key;
+      const st = data.stats;
+      const want = (st.pick_status_counts || {}).want_clip || 0;
+      document.getElementById("statsStrip").innerHTML = `
+        <span class="stat-pill">已分析 <b>${st.analyzed_sessions}</b> 场</span>
+        <span class="stat-pill">选题卡 <b>${st.picks}</b></span>
+        <span class="stat-pill">想剪 <b>${want}</b></span>
+        <span class="stat-pill">关联线索 <b>${st.related_links}</b></span>
+        <span class="stat-pill">累计费用 <b>$${Number(st.total_cost_usd || 0).toFixed(4)}</b></span>
+      `;
+    }
+
+    async function loadSessions() {
+      const res = await fetch(`/api/sessions?member=${encodeURIComponent(state.member)}&limit=30`);
+      const data = await res.json();
+      state.sessions = data.recent_source || [];
+      const container = document.getElementById("sessionList");
+      if (!state.sessions.length) {
+        container.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:10px;">暂无场次</div>`;
+        return;
+      }
+      container.innerHTML = state.sessions.map(s => {
+        const active = state.sessionId === s.session_id ? "active" : "";
+        const stBadge = s.analyzed_status === "done"
+          ? `<span class="badge badge-done">${s.pick_count} 卡</span>`
+          : s.analyzed_status === "running"
+            ? `<span class="badge badge-warn">分析中</span>`
+            : `<button class="btn-mini" onclick="event.stopPropagation(); triggerAnalyze('${esc(s.session_id)}')">分析</button>`;
+        return `
+          <div class="session-item ${active}" onclick="selectSession('${esc(s.session_id)}')">
+            <div class="session-row">
+              <span><span class="badge ${memberClass(s.up_name)}">${esc(s.up_name)}</span> ${esc(s.live_date)}</span>
+              ${stBadge}
+            </div>
+            <div class="session-title-txt" title="${esc(s.session_title)}">${esc(s.session_title || s.session_id)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">${s.part_count}分P · ${fmtSec(s.total_duration_sec)} · ${s.total_lines}句</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadPicks() {
+      const qs = new URLSearchParams();
+      if (state.sessionId) qs.set("session_id", state.sessionId);
+      if (state.member && state.member !== "all") qs.set("member", state.member);
+      if (state.status && state.status !== "all") qs.set("status", state.status);
+      const res = await fetch(`/api/picks?${qs.toString()}`);
+      const data = await res.json();
+      const wrap = document.getElementById("tab-picks");
+      if (!data.picks.length) {
+        wrap.innerHTML = `<div class="empty-box">当前筛选下还没有选题卡。<br/><small>点击左侧未分析场次的「分析」按钮，或在终端运行 <code>python run.py analyze --member 沐霂 --latest 1</code>。</small></div>`;
+        return;
+      }
+      wrap.innerHTML = data.picks.map(renderPickCard).join("");
+    }
+
+    function renderPickCard(pk) {
+      const stars = "★".repeat(pk.rating || 3) + "☆".repeat(Math.max(0, 5 - (pk.rating || 3)));
+      const notes = pk.editing_notes || {};
+      const segsHtml = (pk.segments || []).map((seg, i) => {
+        const dur = Math.max(0, Math.round((seg.end_sec || 0) - (seg.start_sec || 0)));
+        const ctxId = `ctx-seg-${pk.id}-${i}`;
+        const quotesHtml = (seg.key_quotes || []).length
+          ? `<ul class="quotes">${seg.key_quotes.map(q => `<li>${esc(q)}</li>`).join("")}</ul>`
+          : "";
+        return `
+          <div class="seg-card">
+            <div class="seg-top">
+              <div class="seg-left">
+                <span class="role-tag">${esc(seg.role || "主片段")}</span>
+                <span class="time-tag">${esc(seg.part_label)} · ${fmtSec(seg.start_sec)}–${fmtSec(seg.end_sec)} (${dur}s)</span>
+                ${seg.key_moment_sec != null ? `<span class="badge badge-warn">高能点 ${fmtSec(seg.key_moment_sec)}</span>` : ""}
+              </div>
+              <div class="seg-actions">
+                ${seg.bilibili_url ? `<a class="btn-link" href="${esc(seg.bilibili_url)}" target="_blank" rel="noopener">空降 B 站</a>` : ""}
+                <button class="btn-subtle" onclick="toggleContext('${ctxId}','${esc(seg.bvid)}',${seg.page},${seg.start_sec},${seg.end_sec})">前后 30s 字幕</button>
+              </div>
+            </div>
+            ${quotesHtml}
+            ${seg.edit_tip ? `<div class="edit-tip">剪点提示：${esc(seg.edit_tip)}</div>` : ""}
+            <div class="ctx-drawer" id="${ctxId}"></div>
+          </div>
+        `;
+      }).join("");
+
+      const linksHtml = (pk.related_links || []).length
+        ? pk.related_links.map((lk, idx) => {
+            const ctxId = `ctx-lk-${pk.id}-${idx}`;
+            return `
+              <div class="link-card">
+                <div class="link-head">
+                  <div>
+                    <span class="rel-badge">${esc(lk.relation_type)}</span>
+                    <span class="badge ${memberClass(lk.target_up_name)}">${esc(lk.target_up_name)}</span>
+                    <b>${esc(lk.target_live_date)}</b> · ${esc(lk.target_session_title || lk.bvid)}
+                    <span class="time-tag">P${lk.page} ${fmtSec(lk.start_sec)}</span>
+                  </div>
+                  <div class="seg-actions">
+                    ${lk.bilibili_url ? `<a class="btn-link" href="${esc(lk.bilibili_url)}" target="_blank" rel="noopener">空降原片</a>` : ""}
+                    <button class="btn-subtle" onclick="toggleContext('${ctxId}','${esc(lk.bvid)}',${lk.page},${lk.start_sec},${lk.end_sec})">看上下文</button>
+                  </div>
+                </div>
+                ${lk.evidence_quote ? `<div class="link-quote">“${esc(lk.evidence_quote)}”</div>` : ""}
+                <div class="link-reason">${esc(lk.reason)}</div>
+                <div class="ctx-drawer" id="${ctxId}"></div>
+              </div>
+            `;
+          }).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);">本条未发现足够可信的跨场历史关联（宁缺毋滥）。</div>`;
+
+      const fbButtons = STATUS_LABELS.map(([code, label]) => `
+        <button class="fb-btn ${pk.status === code ? "active" : ""}" data-st="${code}" onclick="saveFeedback(${pk.id}, '${code}')">${label}</button>
+      `).join("");
+
+      return `
+        <article class="pick-card" id="pick-${pk.id}">
+          <div class="pick-header">
+            <div>
+              <h2 class="pick-title">${esc(pk.title)}</h2>
+              <div class="pick-meta">
+                <span class="badge ${memberClass(pk.up_name)}">${esc(pk.up_name)}</span>
+                <span>${esc(pk.live_date)} · ${esc(pk.session_title || pk.session_id)}</span>
+                <span class="badge badge-none">${esc(pk.category)}</span>
+                ${pk.needs_video_review ? `<span class="badge badge-warn" title="${esc(pk.video_review_reason)}">建议看原片复核：${esc(pk.video_review_reason || "依赖语气/画面")}</span>` : ""}
+              </div>
+            </div>
+            <div class="stars" title="推荐指数 ${pk.rating}/5">${stars}</div>
+          </div>
+
+          <div class="why-box"><b>为什么有意思：</b>${esc(pk.why_interesting)}</div>
+
+          <div class="section-label">素材区间清单（${(pk.segments || []).length} 段）</div>
+          ${segsHtml}
+
+          <div class="section-label">新手剪辑思路</div>
+          <div class="guide-grid">
+            ${notes.hook ? `<div class="guide-item"><b>开头抓手</b>${esc(notes.hook)}</div>` : ""}
+            ${(notes.story_structures || []).length ? `<div class="guide-item"><b>叙事结构参考</b><ul>${notes.story_structures.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+            ${notes.pacing ? `<div class="guide-item"><b>节奏与留白</b>${esc(notes.pacing)}</div>` : ""}
+            ${notes.cautions ? `<div class="guide-item"><b>避坑提醒</b>${esc(notes.cautions)}</div>` : ""}
+          </div>
+
+          <div class="section-label">相关推荐片段（全团 5 年历史考古）</div>
+          ${linksHtml}
+
+          <div class="feedback-bar">
+            <div class="fb-btns">${fbButtons}</div>
+            <div class="fb-note-wrap">
+              <input class="fb-note" id="note-${pk.id}" value="${esc(pk.user_note || "")}" placeholder="顺手记一句想法或剪辑灵感..." />
+              <button class="btn-subtle" onclick="saveFeedback(${pk.id}, '${esc(pk.status)}')">存备注</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    async function toggleContext(elId, bvid, page, startSec, endSec) {
+      const box = document.getElementById(elId);
+      if (box.classList.contains("open")) { box.classList.remove("open"); return; }
+      box.classList.add("open");
+      if (box.dataset.loaded) return;
+      box.innerHTML = "正在从主库读取前后 30 秒原字幕...";
+      const res = await fetch(`/api/context?bvid=${encodeURIComponent(bvid)}&page=${page}&start_sec=${startSec}&end_sec=${endSec}&pad_sec=30`);
+      const data = await res.json();
+      box.dataset.loaded = "1";
+      box.innerHTML = (data.lines || []).map(ln => `
+        <div class="ctx-line ${ln.in_range ? "hl" : ""}">
+          <span class="ctx-ts">${esc(ln.time_str)}</span>
+          <span>${esc(ln.content)}</span>
+        </div>
+      `).join("") || "暂无字幕";
+    }
+
+    async function saveFeedback(pickId, status) {
+      const note = (document.getElementById(`note-${pickId}`) || {}).value || "";
+      const res = await fetch(`/api/picks/${pickId}/feedback`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({status, user_note: note}),
+      });
+      if (!res.ok) { toast("保存失败"); return; }
+      toast("已记录反馈");
+      await Promise.all([loadOverview(), loadPicks()]);
+    }
+
+    async function loadEvents() {
+      const wrap = document.getElementById("tab-events");
+      if (!state.sessionId) {
+        wrap.innerHTML = `<div class="empty-box">请先在左侧点选一场已分析的直播，查看全场事件时间轴。</div>`;
+        return;
+      }
+      const res = await fetch(`/api/events/${encodeURIComponent(state.sessionId)}`);
+      const data = await res.json();
+      if (!data.events.length) {
+        wrap.innerHTML = `<div class="empty-box">该场次暂无事件记录。</div>`;
+        return;
+      }
+      wrap.innerHTML = data.events.map(ev => `
+        <div class="event-row">
+          <div class="seg-top">
+            <div>
+              <b>E${ev.event_index}. ${esc(ev.title)}</b>
+              <span class="time-tag" style="margin-left:6px;">${esc(ev.part_label)} ${fmtSec(ev.start_sec)}–${fmtSec(ev.end_sec)}</span>
+              <span class="badge ${ev.potential_score >= 4 ? "badge-warn" : "badge-none"}">潜力 ${ev.potential_score}/5</span>
+            </div>
+            ${ev.bilibili_url ? `<a class="btn-link" href="${esc(ev.bilibili_url)}" target="_blank" rel="noopener">空降 B 站</a>` : ""}
+          </div>
+          <p style="margin:6px 0 4px;font-size:13.5px;">${esc(ev.summary)}</p>
+          <div style="font-size:12px;color:var(--muted);">
+            标签：${(ev.mood_tags || []).map(esc).join(" / ") || "-"} · 线索词：${(ev.search_queries || []).map(esc).join("、") || "-"}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function runArchiveSearch() {
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      const box = document.getElementById("searchResults");
+      box.innerHTML = "正在全团 668 万条字幕中检索...";
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=25`);
+      const data = await res.json();
+      if (!data.hits.length) {
+        box.innerHTML = `<div class="empty-box">未找到包含“${esc(q)}”的记录。</div>`;
+        return;
+      }
+      box.innerHTML = data.hits.map(h => `
+        <div class="event-row">
+          <div class="seg-top">
+            <div>
+              <span class="badge ${memberClass(h.up_name)}">${esc(h.up_name)}</span>
+              <b>${esc(h.live_date)}</b> · ${esc(h.session_title || h.bvid)}
+              <span class="time-tag">P${h.page} ${fmtSec(h.start_sec)}</span>
+            </div>
+            ${h.bilibili_url ? `<a class="btn-link" href="${esc(h.bilibili_url)}" target="_blank" rel="noopener">空降 B 站</a>` : ""}
+          </div>
+          <div class="link-quote" style="margin-top:8px;"><b>命中句：</b>${esc(h.matched_content)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+            ${(h.context_lines || []).slice(0, 6).map(c => `[${esc(c.time_str)}] ${esc(c.content)}`).join(" / ")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function triggerAnalyze(sessionId) {
+      if (!state.hasApiKey) {
+        toast("请先在 .env 中配置 OPENROUTER_API_KEY");
+        return;
+      }
+      const res = await fetch(`/api/analyze/${encodeURIComponent(sessionId)}`, {method: "POST"});
+      if (!res.ok) { const e = await res.json(); toast(e.detail || "启动失败"); return; }
+      toast(`已开始分析 ${sessionId}`);
+      pollJobs();
+    }
+
+    async function pollJobs() {
+      const res = await fetch("/api/jobs");
+      const data = await res.json();
+      const running = (data.jobs || []).filter(j => j.status === "running");
+      const banner = document.getElementById("jobBanner");
+      if (running.length) {
+        const j = running[0];
+        const lastLog = (j.logs || []).slice(-1)[0] || "准备中...";
+        banner.style.display = "block";
+        banner.innerHTML = `正在分析场次 <b>${esc(j.session_id)}</b>：${esc(lastLog)}`;
+        setTimeout(pollJobs, 2500);
+      } else {
+        if (banner.style.display === "block") {
+          banner.style.display = "none";
+          await Promise.all([loadOverview(), loadSessions(), loadPicks()]);
+          toast("场次分析已完成");
+        }
+      }
+    }
+
+    function selectSession(sid) {
+      state.sessionId = sid;
+      document.getElementById("allSessionsBtn").classList.remove("active");
+      loadSessions();
+      if (state.tab === "events") loadEvents(); else loadPicks();
+    }
+
+    document.getElementById("allSessionsBtn").onclick = () => {
+      state.sessionId = null;
+      document.getElementById("allSessionsBtn").classList.add("active");
+      loadSessions();
+      loadPicks();
+    };
+    document.querySelectorAll("#memberFilter .pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#memberFilter .pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.member = btn.dataset.member;
+        state.sessionId = null;
+        document.getElementById("allSessionsBtn").classList.add("active");
+        loadSessions(); loadPicks();
+      };
+    });
+    document.querySelectorAll("#statusFilter .pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#statusFilter .pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.status = btn.dataset.status;
+        loadPicks();
+      };
+    });
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.tab = btn.dataset.tab;
+        ["picks", "events", "search"].forEach(t => {
+          document.getElementById(`tab-${t}`).style.display = t === state.tab ? "block" : "none";
+        });
+        if (state.tab === "events") loadEvents();
+      };
+    });
+    document.getElementById("searchBtn").onclick = runArchiveSearch;
+    document.getElementById("searchInput").addEventListener("keydown", e => { if (e.key === "Enter") runArchiveSearch(); });
+
+    Promise.all([loadOverview(), loadSessions(), loadPicks(), pollJobs()]);
+  </script>
+</body>
+</html>
