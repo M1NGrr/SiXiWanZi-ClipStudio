@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional, Protocol, Tuple
 
 import httpx
+from json_repair import repair_json
 
 from .config import Settings, StageModelConfig
 from .studio_db import StudioDB
@@ -73,9 +74,18 @@ def extract_json_payload(raw_text: str) -> Any:
             try:
                 return json.loads(snippet)
             except json.JSONDecodeError:
-                # 尝试清理末尾多余逗号
                 cleaned = re.sub(r",\s*([}\]])", r"\1", snippet)
-                return json.loads(cleaned)
+                try:
+                    return json.loads(cleaned)
+                except json.JSONDecodeError:
+                    # 容错修复中文文本中未转义的英文双引号或轻微截断
+                    repaired = repair_json(snippet, return_objects=True)
+                    if isinstance(repaired, (dict, list)) and repaired:
+                        return repaired
+
+    repaired_full = repair_json(text, return_objects=True)
+    if isinstance(repaired_full, (dict, list)) and repaired_full:
+        return repaired_full
 
     raise ValueError(f"无法从模型响应中解析合法 JSON，前 200 字: {raw_text[:200]}")
 

@@ -40,8 +40,9 @@ class Settings:
     openrouter_base_url: str = DEFAULT_OPENROUTER_BASE_URL
     host: str = "127.0.0.1"
     port: int = 8765
-    window_lines: int = 180
-    window_overlap: int = 25
+    window_lines: int = 260
+    window_overlap: int = 30
+    segment_workers: int = 4
     max_picks_per_session: int = 5
     max_link_candidates: int = 10
     stages: Dict[str, StageModelConfig] = field(default_factory=dict)
@@ -89,8 +90,8 @@ def load_settings(env_file: Optional[Path] = None) -> Settings:
         )
 
     stages = {
-        "segment": _build_stage("segment", "SEGMENT", DEFAULT_SEGMENT_MODEL, 0.15, 4096),
-        "pick": _build_stage("pick", "PICK", DEFAULT_PICK_MODEL, 0.25, 6144),
+        "segment": _build_stage("segment", "SEGMENT", DEFAULT_SEGMENT_MODEL, 0.15, 6144),
+        "pick": _build_stage("pick", "PICK", DEFAULT_PICK_MODEL, 0.25, 8192),
         "link": _build_stage("link", "LINK", DEFAULT_LINK_MODEL, 0.1, 4096),
         "vision": _build_stage("vision", "VISION", DEFAULT_VISION_MODEL, 0.15, 2048),
     }
@@ -102,8 +103,9 @@ def load_settings(env_file: Optional[Path] = None) -> Settings:
         openrouter_base_url=base_url,
         host=os.getenv("CLIPSTUDIO_HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=int(os.getenv("CLIPSTUDIO_PORT", "8765")),
-        window_lines=int(os.getenv("CLIPSTUDIO_WINDOW_LINES", "180")),
-        window_overlap=int(os.getenv("CLIPSTUDIO_WINDOW_OVERLAP", "25")),
+        window_lines=int(os.getenv("CLIPSTUDIO_WINDOW_LINES", "260")),
+        window_overlap=int(os.getenv("CLIPSTUDIO_WINDOW_OVERLAP", "30")),
+        segment_workers=int(os.getenv("CLIPSTUDIO_SEGMENT_WORKERS", "4")),
         max_picks_per_session=int(os.getenv("CLIPSTUDIO_MAX_PICKS", "5")),
         max_link_candidates=int(os.getenv("CLIPSTUDIO_MAX_LINK_CANDIDATES", "10")),
         stages=stages,

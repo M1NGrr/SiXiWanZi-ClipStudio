@@ -285,6 +285,52 @@ class StudioDB:
                 (error_message[:1000], _utc_now(), session_id),
             )
 
+    def save_session_events(self, session_id: str, events: Sequence[Dict[str, Any]]) -> None:
+        """Step 2 完成后立即落盘事件表，作为断点检查点，避免 Step 3/4 失败导致重复花钱."""
+        now = _utc_now()
+        with self._connect() as conn:
+            conn.execute("DELETE FROM events WHERE session_id = ?", (session_id,))
+            for ev in events:
+                conn.execute(
+                    """
+                    INSERT INTO events (
+                        session_id, event_index, title, summary, up_name, live_date,
+                        bvid, page, part_label, start_sec, end_sec, start_line, end_line,
+                        mood_tags_json, entities_json, search_queries_json,
+                        potential_score, has_callback_potential, transcript_excerpt,
+                        bilibili_url, model_name, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        session_id,
+                        int(ev["event_index"]),
+                        ev["title"],
+                        ev["summary"],
+                        ev["up_name"],
+                        ev["live_date"],
+                        ev["bvid"],
+                        int(ev["page"]),
+                        ev.get("part_label", "P1"),
+                        float(ev["start_sec"]),
+                        float(ev["end_sec"]),
+                        int(ev["start_line"]),
+                        int(ev["end_line"]),
+                        json.dumps(ev.get("mood_tags", []), ensure_ascii=False),
+                        json.dumps(ev.get("entities", []), ensure_ascii=False),
+                        json.dumps(ev.get("search_queries", []), ensure_ascii=False),
+                        int(ev.get("potential_score", 1)),
+                        1 if ev.get("has_callback_potential") else 0,
+                        ev.get("transcript_excerpt", ""),
+                        ev.get("bilibili_url", ""),
+                        ev.get("model_name", ""),
+                        now,
+                    ),
+                )
+            conn.execute(
+                "UPDATE analyzed_sessions SET event_count = ? WHERE session_id = ?",
+                (len(events), session_id),
+            )
+
     def save_session_results(
         self,
         session_id: str,

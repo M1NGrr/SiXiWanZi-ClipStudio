@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -174,6 +175,18 @@ def _resolve_span_in_session(
     }
 
 
+def _safe_int(val: Any, default: int, lo: Optional[int] = None, hi: Optional[int] = None) -> int:
+    try:
+        n = int(round(float(val)))
+    except (TypeError, ValueError):
+        n = default
+    if lo is not None:
+        n = max(lo, n)
+    if hi is not None:
+        n = min(hi, n)
+    return n
+
+
 def _clean_queries(raw_queries: Sequence[Any]) -> List[str]:
     out: List[str] = []
     seen = set()
@@ -222,10 +235,17 @@ class ClipPipeline:
     def _log(self, msg: str) -> None:
         self.progress_cb(msg)
 
-    def analyze_session(self, session_id: str, skip_links: bool = False) -> PipelineReport:
+    def analyze_session(
+        self,
+        session_id: str,
+        skip_links: bool = False,
+        reuse_events: bool = False,
+    ) -> PipelineReport:
         self.studio_db.init_db()
         session = self.source_db.load_session(session_id)
         summary = session.summary
+
+        existing_events = self.studio_db.list_events(session_id) if reuse_events else []
 
         self._log(
             f"[Step 1] 已加载场次 {session_id}（{summary.up_name} · {summary.live_date} · "
@@ -245,9 +265,14 @@ class ClipPipeline:
 
         total_cost = 0.0
         try:
-            events, seg_cost = self._step2_segment_events(session)
-            total_cost += seg_cost
-            self._log(f"[Step 2] 全场事件切分完成：共 {len(events)} 个事件（累计费用 ${total_cost:.5f}）")
+            if existing_events:
+                events = existing_events
+                self._log(f"[Step 2] 复用已落盘的 {len(events)} 个事件检查点（零额外费用）")
+            else:
+                events, seg_cost = self._step2_segment_events(session)
+                total_cost += seg_cost
+                self.studio_db.save_session_events(session_id, events)
+                self._log(f"[Step 2] 全场事件切分完成并落盘：共 {len(events)} 个事件（累计费用 ${total_cost:.5f}）")
 
             picks, pick_cost = self._step3_select_picks(session, events)
             total_cost += pick_cost
@@ -306,10 +331,10 @@ class ClipPipeline:
         cost_sum = 0.0
         seg_model_used = self.settings.stage_config("segment").model
 
-        for w_idx, chunk in enumerate(windows, start=1):
+        def _process_window(w_idx: int, chunk: List[SubtitleLine]) -> Tuple[int, List[Dict[str, Any]], float, str]:
             min_l = chunk[0].line_no
             max_l = chunk[-1].line_no
-            self._log(f"  · 正在切分窗口 {w_idx}/{len(windows)} (L{min_l}~L{max_l})...")
+            self._log(f"  · 切分窗口 {w_idx}/{len(windows)} (L{min_l}~L{max_l})...")
             user_prompt = build_segment_user_prompt(
                 up_name=session.summary.up_name,
                 live_date=session.summary.live_date,
@@ -326,10 +351,8 @@ class ClipPipeline:
                 user_prompt=user_prompt,
                 session_id=session.summary.session_id,
             )
-            cost_sum += call_res.cost_usd
-            seg_model_used = call_res.model
-
             items = data.get("events", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+            win_events: List[Dict[str, Any]] = []
             for item in items:
                 if not isinstance(item, dict):
                     continue
@@ -346,7 +369,7 @@ class ClipPipeline:
                 summary_txt = str(item.get("summary") or "").strip()
                 if not title or not summary_txt:
                     continue
-                raw_events.append(
+                win_events.append(
                     {
                         "start_line": s_line,
                         "end_line": e_line,
@@ -355,10 +378,27 @@ class ClipPipeline:
                         "mood_tags": [str(x).strip() for x in (item.get("mood_tags") or []) if str(x).strip()][:5],
                         "entities": [str(x).strip() for x in (item.get("entities") or []) if str(x).strip()][:8],
                         "search_queries": _clean_queries(item.get("search_queries") or []),
-                        "potential_score": max(1, min(5, int(item.get("potential_score") or 2))),
+                        "potential_score": _safe_int(item.get("potential_score"), 2, 1, 5),
                         "has_callback_potential": bool(item.get("has_callback_potential")),
                     }
                 )
+            return w_idx, win_events, call_res.cost_usd, call_res.model
+
+        workers = max(1, min(self.settings.segment_workers, len(windows)))
+        if workers == 1:
+            results = [_process_window(i, ch) for i, ch in enumerate(windows, start=1)]
+        else:
+            results = []
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futs = {pool.submit(_process_window, i, ch): i for i, ch in enumerate(windows, start=1)}
+                for fut in as_completed(futs):
+                    results.append(fut.result())
+            results.sort(key=lambda r: r[0])
+
+        for _w_idx, win_events, w_cost, w_model in results:
+            raw_events.extend(win_events)
+            cost_sum += w_cost
+            seg_model_used = w_model
 
         merged = _merge_overlapping_events(raw_events)
         resolved_events: List[Dict[str, Any]] = []
@@ -523,7 +563,7 @@ class ClipPipeline:
                     "session_title": session.summary.session_title,
                     "title": title[:80],
                     "category": str(item.get("category") or "日常高光").strip()[:24],
-                    "rating": max(1, min(5, int(item.get("rating") or 3))),
+                    "rating": _safe_int(item.get("rating"), 3, 1, 5),
                     "confidence": str(item.get("confidence") or "medium").strip().lower(),
                     "why_interesting": why[:600],
                     "editing_notes": {

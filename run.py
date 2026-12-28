@@ -68,7 +68,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
     for sid in target_ids:
         print(f"\n========== 开始分析场次：{sid} ==========")
-        report = pipeline.analyze_session(sid, skip_links=args.skip_links)
+        report = pipeline.analyze_session(sid, skip_links=args.skip_links, reuse_events=args.reuse_events)
         print(
             f"完成：{report.session_id} | 事件 {report.event_count} | 选题卡 {report.pick_count} | "
             f"历史关联 {report.link_count} | 费用 ${report.total_cost_usd:.5f}"
@@ -136,6 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ana.add_argument("--member", default="沐霂", help="按成员分析最近 N 场（默认：沐霂）")
     p_ana.add_argument("--latest", type=int, default=1, help="分析最近 N 场未分析场次")
     p_ana.add_argument("--force", action="store_true", help="即使已分析过也强制重跑")
+    p_ana.add_argument("--reuse-events", action="store_true", help="复用已落盘的 Step 2 事件，仅重跑精选与历史关联")
     p_ana.add_argument("--skip-links", action="store_true", help="跳过 Step 4 跨场历史关联核验")
     p_ana.set_defaults(func=cmd_analyze)
 
